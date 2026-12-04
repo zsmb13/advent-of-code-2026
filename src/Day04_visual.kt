@@ -246,15 +246,16 @@ fun App() {
         )
 
         BarcodeChunked(
-            state.barcodeChunks, state.barcodeHighlight, modifier = Modifier.offset(x = XOFFSET).offset {
-                IntOffset(targetOffset.toPx().toInt(), 0)
-            })
+            state.barcodeChunks, state.barcodeHighlight,
+            modifier = Modifier
+                .offset(x = XOFFSET)
+                .offset { IntOffset(targetOffset.toPx().toInt(), 0) }
+        )
 
         LaunchedEffect(Unit) {
             val input = readInput("Day04")
             var i = 0
-            // TODO remove the drop
-            input.drop(2).sumOf {
+            input.forEach {
                 state.statusText = "Evaluating \"$it\" ($i/${input.size})"
                 instructionCountFor(it, state)
                 i++
