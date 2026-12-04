@@ -45,6 +45,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import readInput
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 class State {
@@ -80,8 +81,7 @@ suspend fun validInstructionsExistFor(chunks: List<String>, state: State): Boole
         state.arrowIndex = -1
 
         chunk.forEachIndexed { index, ch ->
-            when {
-                /* We can ignore this */
+            when {/* We can ignore this */
                 ch == '?' -> {
                     // Point at current barcode char
                     state.instructionHighlightIndex = -1
@@ -188,15 +188,10 @@ fun BarSquare(char: Char, highlight: Boolean) {
     }
 
     Box(
-        Modifier
-            .height(100.dp)
-            .width(50.dp)
-            .then(
-                if (highlight) Modifier.padding(5.dp)
-                else Modifier
-            )
-            .background(color),
-        contentAlignment = Alignment.Center
+        Modifier.height(100.dp).width(50.dp).then(
+            if (highlight) Modifier.padding(5.dp)
+            else Modifier
+        ).background(color), contentAlignment = Alignment.Center
     ) {
         BasicText(char.toString(), style = TextStyle.Default.copy(fontSize = 20.sp))
     }
@@ -207,6 +202,8 @@ val XOFFSET = 100.dp
 @Composable
 fun App() {
     val state = remember { State() }
+
+    SidePulseEffect(state)
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -234,10 +231,7 @@ fun App() {
         Spacer(Modifier.height(16.dp))
 
         Box(
-            modifier = Modifier
-                .offset(x = (state.arrowIndex * 50.dp))
-                .offset(x = XOFFSET)
-                .size(50.dp),
+            modifier = Modifier.offset(x = (state.arrowIndex * 50.dp)).offset(x = XOFFSET).size(50.dp),
             contentAlignment = Alignment.Center
         ) {
             if (state.arrowIndex >= 0) BasicText(state.arrowText)
@@ -246,31 +240,25 @@ fun App() {
         Spacer(Modifier.height(16.dp))
 
         val targetOffset by animateDpAsState(
-            if (state.barcodeChunks.isNotEmpty())
-                -state.barcodeChunkOffset * (state.barcodeChunks[0].length * 50.dp + 20.dp)
+            if (state.barcodeChunks.isNotEmpty()) -state.barcodeChunkOffset * (state.barcodeChunks[0].length * 50.dp + 20.dp)
             else 0.dp,
             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
         )
 
         BarcodeChunked(
-            state.barcodeChunks, state.barcodeHighlight, modifier = Modifier
-                .offset(x = XOFFSET)
-                .offset {
-                    IntOffset(targetOffset.toPx().toInt(), 0)
-                }
-        )
+            state.barcodeChunks, state.barcodeHighlight, modifier = Modifier.offset(x = XOFFSET).offset {
+                IntOffset(targetOffset.toPx().toInt(), 0)
+            })
 
         LaunchedEffect(Unit) {
             val input = readInput("Day04")
             var i = 0
             // TODO remove the drop
-            input
-                .drop(2)
-                .sumOf {
-                    state.statusText = "Evaluating \"$it\" ($i/${input.size})"
-                    instructionCountFor(it, state)
-                    i++
-                }
+            input.drop(2).sumOf {
+                state.statusText = "Evaluating \"$it\" ($i/${input.size})"
+                instructionCountFor(it, state)
+                i++
+            }
         }
 
         Spacer(Modifier.height(80.dp))
@@ -293,6 +281,37 @@ fun App() {
             while (autoAdvance) {
                 delayChannel.send(false)
             }
+        }
+    }
+}
+
+val sidepulse = File("/Volumes/SidePulse/LEDS.LED")
+
+@Composable
+fun SidePulseEffect(state: State) {
+    if (!sidepulse.exists()) return
+    LaunchedEffect(state.instructions.toList()) {
+        sidepulse.outputStream().use {
+            val colors = buildString {
+                (0..7).forEach { i ->
+                    append("$i:")
+                    val color = when (state.instructions.getOrNull(i)) {
+                        '?' -> "#101010"
+                        'r' -> "#FF0000"
+                        'o' -> "#FF8F00"
+                        'y' -> "#FFFF00"
+                        'g' -> "#00FF00"
+                        'b' -> "#004FFF"
+                        'v' -> "#FF00FF"
+                        null -> "#000000"
+                        else -> error("invalid color")
+                    }
+                    append(color)
+                    append(' ')
+                }
+            }
+            it.write(colors.toByteArray())
+            it.flush()
         }
     }
 }
