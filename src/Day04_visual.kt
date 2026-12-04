@@ -267,7 +267,7 @@ fun App() {
             Checkbox(autoAdvance, onCheckedChange = { autoAdvance = it })
             BasicText("Auto advance")
 
-            Spacer(Modifier.width(24.dp))
+            Spacer(Modifier.width(36.dp))
             val scope = rememberCoroutineScope()
             Button(onClick = {
                 scope.launch { delayChannel.send(true) }
